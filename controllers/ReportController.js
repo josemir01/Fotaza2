@@ -20,7 +20,7 @@ export async function reportComment(req, res) {
 
         if (!reason || !description?.trim()) {
             return res.status(400).render('error', {
-                msg: 'Debe seleccionar un motivo y escribir una descripción'
+                msg: 'Debe seleccionar un motivo y escribir una descripcion'
             })
         }
 
@@ -32,20 +32,14 @@ export async function reportComment(req, res) {
             })
         }
 
-        const post = await Post.findByPk(comment.idPost)
-
-        if (!post) {
-            return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
-            })
-        }
-
         // No permitir denunciar comentarios propios
         if (comment.idUser === userId) {
             return res.status(403).render('error', {
                 msg: 'No puede denunciar su propio comentario'
             })
         }
+
+
 
         // Verificar que no haya una denuncia pendiente del mismo usuario
         const existingReport = await Report.findOne({
@@ -59,7 +53,7 @@ export async function reportComment(req, res) {
 
         if (existingReport) {
             return res.status(400).render('error', {
-                msg: 'Ya denunció este comentario'
+                msg: 'Ya denuncio este comentario'
             })
         }
 
@@ -72,7 +66,7 @@ export async function reportComment(req, res) {
             status: 'PENDING'
         })
 
-        return res.redirect(`/post/${post.postid}`)
+        return res.redirect(`/post/${comment.idPost}`)
 
     } catch (error) {
 
@@ -106,23 +100,21 @@ export async function reportImage(req, res) {
             })
         }
 
-        // Buscar imagen
-        const image = await Image.findByPk(imageId)
+        const image = await Image.findByPk(imageId, {
+            include: [
+                {
+                    model: Post
+                }
+            ]
+        })
 
-        if (!image) {
+        if (!image || !image.Post) {
             return res.status(404).render('error', {
-                msg: 'Imagen no encontrada'
+                msg: 'Imagen o publicacion no encontrada'
             })
         }
 
-        // Buscar publicacion a la que pertenece
-        const post = await Post.findByPk(image.idPost)
-
-        if (!post) {
-            return res.status(404).render('error', {
-                msg: 'Publicacion no encontrada'
-            })
-        }
+        const post = image.Post
 
         // No permitir denunciar imagenes propias
         if (post.idUser === userId) {
@@ -136,7 +128,8 @@ export async function reportImage(req, res) {
             where: {
                 idUser: userId,
                 idImage: imageId,
-                type: 'IMAGE'
+                type: 'IMAGE',
+                status: 'PENDING'
             }
         })
 
@@ -149,7 +142,7 @@ export async function reportImage(req, res) {
         //evitar que se sature de denuncias y hacer la revision mas facil
         if (post.underReview) {
             return res.status(400).render('error', {
-                msg: 'Esta publicación ya se encuentra en revisión'
+                msg: 'Esta publicacion ya se encuentra en revision'
             })
         }
 
@@ -218,7 +211,7 @@ export async function getCommentReports(req, res) {
             })
         }
 
-        // Obtener las imágenes de la publicación
+        // Obtener las imagenes de la publicacion
         const images = await Image.findAll({
             where: { idPost: postId }
         })
@@ -242,14 +235,9 @@ export async function getCommentReports(req, res) {
             order: [['createdAt', 'DESC']]
         })
 
-        // Agrupar las denuncias por comentario
+        // Agrupar las denuncias por comentario, descartando los comentarios que no tienen denuncias.
         const comentariosDenunciados = comments
-            .map(comment => ({
-                comment,
-                reports: reports.filter(
-                    report => report.idComment === comment.Commentid
-                )
-            }))
+            .map(comment => ({ comment, reports: reports.filter(report => report.idComment === comment.Commentid) }))
             .filter(item => item.reports.length > 0)
 
         return res.render('commentReports', {
@@ -303,9 +291,7 @@ export async function dismissCommentReport(req, res) {
             }
         )
 
-        return res.redirect(
-            `/denuncias/publicacion/${post.postid}/comentarios`
-        )
+        return res.redirect(`/denuncias/publicacion/${post.postid}/comentarios`)
 
     } catch (error) {
         console.error('Error al desestimar denuncias:', error)
@@ -338,7 +324,7 @@ export async function deleteReportedComment(req, res) {
 
         if (!post || post.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para eliminar este comentario'
+                msg: 'No tenes permiso para eliminar este comentario'
             })
         }
 
@@ -370,9 +356,7 @@ export async function deleteReportedComment(req, res) {
 
         await comment.destroy()
 
-        return res.redirect(
-            `/denuncias/publicacion/${post.postid}/comentarios`
-        )
+        return res.redirect(`/denuncias/publicacion/${post.postid}/comentarios`)
 
     } catch (error) {
         console.error('Error al eliminar comentario denunciado:', error)

@@ -12,19 +12,6 @@ import bcrypt from 'bcrypt'
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-// GET /usuario — lista todos los usuarios (vista admin o interna)
-export async function getUsers(req, res) {
-    try {
-        const users = await User.findAll({
-            attributes: { exclude: ['password'] }
-        })
-        res.render('user/index', { users })
-    } catch (error) {
-        console.error('Error al obtener usuarios:', error)
-        res.status(500).render('error', { msg: 'Error al obtener los usuarios' })
-    }
-}
-
 // GET /usuario/:userId — perfil de un usuario
 export async function getUserById(req, res) {
     const userId = Number(req.params.userId)
@@ -48,9 +35,9 @@ export async function getUserById(req, res) {
             ]
         })
         if (!user) {
-            return res.status(404).render('user/error', { msg: 'Usuario no encontrado' })
+            return res.status(404).render('error', { msg: 'Usuario no encontrado' })
         }
-        // Obtener las colecciones públicas del usuario
+        // Obtener las colecciones publicas del usuario
         const publicCollections = await Collection.findAll({
             where: {
                 idUser: userId,
@@ -61,8 +48,8 @@ export async function getUserById(req, res) {
         res.render('profile', {
             user,
             sessionUser: req.session.user || null,
-            followers: user.Followers || [],
-            following: user.Following || [],
+            followers: user.Followers,
+            following: user.Following,
             publicCollections
         })
     } catch (error) {
@@ -71,15 +58,15 @@ export async function getUserById(req, res) {
     }
 }
 
-
+//Esta funcion ya esta deprecada(esta en AuthController) pero la dejo por si las dudas.
 // POST /usuario/registro — crear nuevo usuario (registro)
 export async function createUser(req, res) {
     try {
         const { fullName, email, password, birthDate } = req.body
 
-        // Validaciones básicas
+        // Validaciones basicas
         if (!fullName || !email || !password) {
-            return res.status(400).render('user/register', {
+            return res.status(400).render('signin', {
                 error: 'Nombre, email y contraseña son obligatorios'
             })
         }
@@ -87,7 +74,7 @@ export async function createUser(req, res) {
         // Verificar si el email ya existe
         const existing = await User.findOne({ where: { email } })
         if (existing) {
-            return res.status(400).render('user/register', {
+            return res.status(400).render('signin', {
                 error: 'Ya existe una cuenta con ese email'
             })
         }
@@ -95,7 +82,7 @@ export async function createUser(req, res) {
         // Hashear la contraseña antes de guardar
         const hashedPassword = await bcrypt.hash(password, 10)
 
-        const user = await User.create({
+        await User.create({
             fullName,
             email,
             password: hashedPassword,
@@ -118,14 +105,13 @@ export async function getEditUser(req, res) {
     try {
         // Solo el propio usuario puede editar su perfil
         if (req.session.user?.userid !== userId) {
-            return res.status(403).render('error', { msg: 'No tenés permiso para editar este perfil' })
+            return res.status(403).render('error', { msg: 'No tenes permiso para editar este perfil' })
         }
-        const user = await User.findOne({
-            where: { userid: userId },
+        const user = await User.findByPk(userId, {
             attributes: { exclude: ['password'] }
         })
         if (!user) {
-            return res.status(404).render('user/error', { msg: 'Usuario no encontrado' })
+            return res.status(404).render('error', { msg: 'Usuario no encontrado' })
         }
         res.render('editProfile', { user })
     } catch (error) {
@@ -148,19 +134,19 @@ export async function updateUser(req, res) {
 
         const { fullName, birthDate, avatar } = req.body
 
-        const user = await User.findByPk(userId)
-
-        if (!user) {
-            return res.status(404).render('user/error', {
-                msg: 'Usuario no encontrado'
+        if (!fullName || !fullName.trim()) {
+            return res.status(400).render('error', {
+                msg: 'El nombre es obligatorio'
             })
         }
 
+        const user = await User.findByPk(userId)
+
         // Actualizar datos
-        user.fullName = fullName
+        user.fullName = fullName.trim()
         user.birthDate = birthDate || null
 
-        // Actualizar avatar solamente si se seleccionó uno nuevo
+        // Actualizar avatar solamente si se selecciono uno nuevo
         if (avatar) {
             // Validar que sea una imagen Base64 admitida
             const formatoValido = /^data:image\/(jpeg|png|webp);base64,/.test(avatar)
@@ -184,7 +170,7 @@ export async function updateUser(req, res) {
 
         await user.save()
 
-        // Actualizar datos de la sesión
+        // Actualizar datos de la sesion
         req.session.user.fullName = user.fullName
         req.session.user.avatar = user.avatar
 
@@ -207,26 +193,21 @@ export async function followUser(req, res) {
     const followerId = req.session.user.userid
     const followingId = Number(req.params.userId)
     try {
-        //evitar seguirse a sí mismo
+        //evitar seguirse a si mismo
         if (followingId === followerId) {
             return res.redirect('/post')
         }
 
-        // verificar si ya lo sigue
-        const existingFollow = await Follow.findOne({
+        // Buscar o crear seguimiento
+        const [follow, created] = await Follow.findOrCreate({
             where: {
                 followerId,
                 followingId
             }
         })
 
-        // si no existe crear follow
-        if (!existingFollow) {
-            await Follow.create({
-                followerId,
-                followingId
-            })
-            // Crear notificación
+        // Notificar solamente si se creo un seguimiento
+        if (created) {
             await createNotification(
                 'follow',
                 followerId,
@@ -274,12 +255,12 @@ export async function unfollowUser(req, res) {
 
 export async function searchUsers(req, res) {
     const termino = req.query.termino || ''
-    if (!termino.trim()) {
-        return res.render('searchUsers', {
-            users: [],
-            termino
-        })
-    }
+    // if (!termino.trim()) {
+    //     return res.render('searchUsers', {
+    //         users: [],
+    //         termino
+    //     })
+    // }
 
     try {
         const users = await User.findAll({

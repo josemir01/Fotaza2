@@ -19,6 +19,7 @@ block content
               input#titulo.form-control(
                 type="text",
                 name="titulo",
+                required 
               )
 
             .mb-3
@@ -37,6 +38,13 @@ block content
                 multiple,
               )
 
+              input#imagenBase64(
+                type="hidden",
+                name="imagenBase64"
+              )
+
+              #preview.mt-3
+
             .mb-3
               label.form-label(for="nuevosHashtags") Hashtags (opcional)
               input#nuevosHashtags.form-control(
@@ -46,3 +54,6 @@ block content
               )
               small.text-muted Separá los hashtags con comas.
 
+            button.btn.btn-primary(type="submit") Crear publicación
+
+  script(src="/imagenBase64.js")

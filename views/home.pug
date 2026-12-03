@@ -57,3 +57,36 @@ block content
         else
             p.text-muted.text-center
                 | Todavía no hay publicaciones destacadas.
+
+        h3.mt-5.mb-3
+            i.bi.bi-clock-history.me-2
+            | Otras publicaciones
+
+        hr
+
+        if noDestacadas && noDestacadas.length
+            .row.g-4.mb-5
+                each post in noDestacadas
+                    .col-md-4
+                        .card.shadow-sm.h-100
+
+                            img.card-img-top(
+                                src=post.Images[0].image
+                                style="height:250px; object-fit:contain; background:#000;"
+                            )
+
+                            .card-body
+                                h5.card-title= post.title
+
+                                p.text-muted
+                                    | Publicado por: 
+                                    a(href=`/usuario/${post.User.userid}`)
+                                        = post.User.fullName
+
+                                a.btn.btn-primary.w-100(
+                                    href=`/post/${post.postid}`
+                                )
+                                    | Ver publicación
+        else
+            p.text-muted.text-center
+                | No hay otras publicaciones disponibles.

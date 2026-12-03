@@ -1,14 +1,14 @@
 
 import { Post } from '../models/Post.js'
 
-// Verificar que la publicación esté activa
+// Verificar que la publicacion este activa
 export async function checkPostActive(req, res, next) {
 
     const postId = Number(req.params.postId)
 
     if (!Number.isInteger(postId) || postId <= 0) {
         return res.status(400).render('error', {
-            msg: 'Identificador de publicación inválido'
+            msg: 'Identificador de publicación invalido'
         })
     }
 
@@ -25,7 +25,7 @@ export async function checkPostActive(req, res, next) {
         // Impedir operaciones sobre publicaciones bloqueadas
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'Esta publicación está bloqueada y no puede modificarse'
+                msg: 'Esta publicación esta bloqueada y no puede modificarse'
             })
         }
 
@@ -33,10 +33,10 @@ export async function checkPostActive(req, res, next) {
 
     } catch (error) {
 
-        console.error('Error al verificar publicación:', error)
+        console.error('Error al verificar publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al verificar el estado de la publicación'
+            msg: 'Error al verificar el estado de la publicacion'
         })
     }
 }

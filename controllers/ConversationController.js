@@ -7,7 +7,7 @@ import { createNotification } from './NotificationController.js'
 import { Op } from 'sequelize'
 
 
-
+//Crear una conversacion
 export async function createConversation(req, res) {
     if (!req.session.user) {
         return res.redirect('/login')
@@ -16,12 +16,12 @@ export async function createConversation(req, res) {
     const idImage = Number(req.params.imageId)
     const idBuyer = req.session.user.userid
 
-    if (!Number.isInteger(idImage) || idImage <= 0) {
-        return res.status(400).send('ID de imagen inválido')
-    }
+    // if (!Number.isInteger(idImage) || idImage <= 0) {
+    //     return res.status(400).send('ID de imagen invalido')
+    // }
 
     try {
-        // Buscar la imagen y su publicación
+        // Buscar la imagen y su publicacion
         const image = await Image.findByPk(idImage, {
             include: [
                 {
@@ -34,9 +34,9 @@ export async function createConversation(req, res) {
             return res.status(404).send('Imagen no encontrada')
         }
 
-        // Verificar que la publicación esté activa
+        // Verificar que la publicacion este activa
         if (image.Post.estadoPublicacion !== 'activa') {
-            return res.status(403).send('Publicación no disponible')
+            return res.status(403).send('Publicacion no disponible')
         }
 
         // Obtener el ID del autor
@@ -45,11 +45,11 @@ export async function createConversation(req, res) {
         // Evitar que un usuario se interese en su propia imagen
         if (idBuyer === idAuthor) {
             return res.status(400).send(
-                'No podés manifestar interés en tu propia imagen'
+                'No podes  interesarte en tu propia imagen'
             )
         }
 
-        // Buscar o crear la conversación
+        // Buscar o crear la conversacion
         const [conversation, created] = await Conversation.findOrCreate({
             where: {
                 idBuyer: idBuyer,
@@ -61,7 +61,7 @@ export async function createConversation(req, res) {
         })
 
 
-        // Crear notificación si se inició una nueva conversación
+        // Crear notificacion si se inicio una nueva conversacion
         if (created) {
             await createNotification(
                 'interest',
@@ -72,12 +72,12 @@ export async function createConversation(req, res) {
             )
         }
 
-        // Redirigir a la conversación
+        // Redirigir a la conversacion
         res.redirect(`/conversaciones/${conversation.conversationid}`)
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al iniciar la conversación')
+        res.status(500).send('Error al iniciar la conversacion')
     }
 }
 
@@ -142,11 +142,11 @@ export async function getConversationById(req, res) {
     const idUser = req.session.user.userid
 
     if (!Number.isInteger(conversationId) || conversationId <= 0) {
-        return res.status(400).send('ID de conversación inválido')
+        return res.status(400).send('ID de conversación invalido')
     }
 
     try {
-        // Buscar la conversación y verificar que el usuario participe
+        // Buscar la conversacion y verificar que el usuario participe
         const conversation = await Conversation.findOne({
             where: {
                 conversationid: conversationId,
@@ -180,7 +180,7 @@ export async function getConversationById(req, res) {
 
         if (!conversation) {
             return res.status(404).send(
-                'Conversación no encontrada o acceso no permitido'
+                'Conversacion no encontrada o acceso no permitido'
             )
         }
 
@@ -220,7 +220,7 @@ export async function getConversationById(req, res) {
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al obtener la conversación')
+        res.status(500).send('Error al obtener la conversacion')
     }
 }
 
@@ -234,18 +234,22 @@ export async function sendMessage(req, res) {
     const idSender = req.session.user.userid
     const { texto } = req.body
 
-    // Validar el ID de la conversación
+    // Validar el ID de la conversacion
     if (!Number.isInteger(conversationId) || conversationId <= 0) {
-        return res.status(400).send('ID de conversación inválido')
+        return res.status(400).send('ID de conversacion invalido')
     }
 
-    // Validar que el mensaje no esté vacío
-    if (typeof texto !== 'string' || !texto.trim()) {
+    // // Validar que el mensaje no este vacio
+    // if (typeof texto !== 'string' || !texto.trim()) {
+    //     return res.status(400).send('El mensaje no puede estar vacío')
+    // }
+
+    if (!texto || !texto.trim()) {
         return res.status(400).send('El mensaje no puede estar vacío')
     }
 
     try {
-        // Verificar que el usuario pertenezca a la conversación
+        // Verificar que el usuario pertenezca a la conversacion
         const conversation = await Conversation.findOne({
             where: {
                 conversationid: conversationId,
@@ -258,7 +262,7 @@ export async function sendMessage(req, res) {
 
         if (!conversation) {
             return res.status(404).send(
-                'Conversación no encontrada o acceso no permitido'
+                'Conversacion no encontrada o acceso no permitido'
             )
         }
 
@@ -269,7 +273,7 @@ export async function sendMessage(req, res) {
             idSender: idSender
         })
 
-        // Volver a la conversación
+        // Volver a la conversacion
         res.redirect(`/conversaciones/${conversationId}`)
 
     } catch (error) {

@@ -106,10 +106,8 @@ export async function searchPostsByHashtag(req, res) {
             })
         }
 
-        // Filtrar publicaciones con imágenes visibles
-        const postsVisibles = (tag.Posts || []).filter(
-            post => post.Images.length > 0
-        )
+        // Filtrar publicaciones con imagenes visibles
+        const postsVisibles = (tag.Posts || []).filter(post => post.Images.length > 0)
 
         // Si no tiene publicaciones visibles
         if (postsVisibles.length === 0) {
@@ -148,42 +146,42 @@ export async function createComment(req, res) {
         const { content } = req.body
         const postId = Number(req.params.postId)
         const imageId = Number(req.params.imageId)
-
         const userId = req.session.user.userid
 
-        // Buscar la publicación
-        const post = await Post.findByPk(postId)
 
-        if (!post) {
+        const image = await Image.findByPk(imageId, {
+            include: [
+                {
+                    model: Post
+                }
+            ]
+        })
+
+        if (!image || !image.Post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Imagen o publicacion no encontrada'
             })
         }
 
-        // Verificar si la publicación está bloqueada
+        const post = image.Post
+
+
+        // Verificar si la publicacion esta bloqueada
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés comentar porque esta publicación está bloqueada'
+                msg: 'No podes comentar porque esta publicacion esta bloqueada'
             })
         }
 
-        // Buscar la imagen
-        const image = await Image.findByPk(imageId)
 
-        if (!image) {
-            return res.status(404).render('error', {
-                msg: 'Imagen no encontrada'
-            })
-        }
-
-        // Verificar que la imagen pertenezca a la publicación
+        // Verificar que la imagen pertenezca a la publicacion
         if (image.idPost !== postId) {
             return res.status(400).render('error', {
-                msg: 'La imagen no pertenece a esta publicación'
+                msg: 'La imagen no pertenece a esta publicacion'
             })
         }
 
-        // Verificar si los comentarios están cerrados
+        // Verificar si los comentarios estan cerrados
         if (image.comentDisable) {
             return res.status(403).render('error', {
                 msg: 'Los comentarios están cerrados para esta imagen'
@@ -203,7 +201,7 @@ export async function createComment(req, res) {
             idImage: imageId
         })
 
-        // Crear notificación para el autor
+        // Crear notificacion para el autor
         await createNotification(
             'comment',
             userId,
@@ -256,13 +254,13 @@ export async function rateImage(req, res) {
             include: [{ model: Post }]
         })
 
-        if (!image) {
+        if (!image || !image.Post) {
             return res.status(404).render('error', {
-                msg: 'Imagen no encontrada'
+                msg: 'Imagen o publicacion no encontrada'
             })
         }
 
-        // Verificar que pertenezca a la publicación
+        // Verificar que pertenezca a la publicacion
         if (image.idPost !== postId) {
             return res.status(400).render('error', {
                 msg: 'La imagen no pertenece a esta publicación'
@@ -272,18 +270,18 @@ export async function rateImage(req, res) {
         // No permitir valorar publicaciones bloqueadas
         if (image.Post.estadoPublicacion === 'bloqueada') {
             return res.status(403).render('error', {
-                msg: 'No podés valorar una publicación bloqueada'
+                msg: 'No podes valorar una publicación bloqueada'
             })
         }
 
-        // El autor no puede valorar sus propias imágenes
+        // El autor no puede valorar sus propias imagenes
         if (image.Post.idUser === userId) {
             return res.status(403).render('error', {
-                msg: 'No podés valorar tus propias imágenes'
+                msg: 'No podés valorar tus propias imagenes'
             })
         }
 
-        // Verificar si ya existe una valoración
+        // Verificar si ya existe una valoracion
         const ratingExistente = await Rating.findOne({
             where: {
                 idUser: userId,
@@ -299,14 +297,14 @@ export async function rateImage(req, res) {
 
 
 
-        // Crear valoración
+        // Crear valoracion
         await Rating.create({
             value,
             idUser: userId,
             idImage: imageId
         })
 
-        // Crear notificación para el autor
+        // Crear notificacion para el autor
         await createNotification(
             'rating',
             userId,
@@ -370,14 +368,10 @@ export async function getPosts(req, res) {
                 }
             })
 
-            usuariosSeguidos = seguidos.map(
-                seguido => seguido.followingId
-            )
+            usuariosSeguidos = seguidos.map(seguido => seguido.followingId)
         }
 
-        const postsVisibles = posts.filter(
-            post => post.Images.length > 0
-        )
+        const postsVisibles = posts.filter(post => post.Images.length > 0)
 
         const allTags = await fetchAllHashtags()
 
@@ -394,7 +388,9 @@ export async function getPosts(req, res) {
         })
     }
 }
-// GET /post/:postId — detalle de una publicación
+
+
+// GET /post/:postId — detalle de una publicacion
 export async function getPostById(req, res) {
     const postId = Number(req.params.postId)
     try {
@@ -435,17 +431,17 @@ export async function getPostById(req, res) {
             ]
         })
         if (!post) {
-            return res.status(404).render('post/error', { msg: 'Publicación no encontrada' })
+            return res.status(404).render('error', { msg: 'Publicacion no encontrada' })
         }
 
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicacion esta bloqueada
         if (post.estadoPublicacion === 'bloqueada') {
             return res.status(403).render('error', {
-                msg: 'Esta publicación fue bloqueada por un administrador'
+                msg: 'Esta publicacion fue bloqueada por un administrador'
             })
         }
 
-        // Verificar imágenes públicas para usuarios anónimos
+        // Verificar imagenes publicas para usuarios anonimos
         if (!req.session.user && post.Images.length === 0) {
             return res.status(403).render('error', {
                 msg: 'Esta publicación no tiene imágenes públicas disponibles'
@@ -469,8 +465,12 @@ export async function getPostById(req, res) {
             }
             img.promedioRating = promedioRating
 
-            // Verificar si el usuario conectado ya valoró
-            img.yaValoro = req.session.user ? ratings.some(rating => rating.idUser === req.session.user.userid) : false
+            // Verificar si el usuario conectado ya valoro
+            if (req.session.user) {
+                img.yaValoro = ratings.some(rating => rating.idUser === req.session.user.userid)
+            } else {
+                img.yaValoro = false
+            }
         }
 
         // Verificar denuncias pendientes
@@ -493,13 +493,15 @@ export async function getPostById(req, res) {
     }
 }
 
-// GET /post/usuario/:userId — publicaciones de un usuario específico
+
+//Funcion que quedo deprecada(SIN USO ACTUAL)
+// GET /post/usuario/:userId — publicaciones de un usuario especifico
 export async function getPostsByUserId(req, res) {
+
     const userId = Number(req.params.userId)
     try {
         // Verificar que el usuario exista
-        const user = await User.findOne({
-            where: { idUser: userId },
+        const user = await User.findByPk(userId, {
             attributes: { exclude: ['password'] }
         })
         if (!user) {
@@ -522,7 +524,7 @@ export async function getPostsByUserId(req, res) {
             order: [['createdAt', 'DESC']]
         })
 
-        // Mostrar publicaciones con imágenes visibles
+        // Mostrar publicaciones con imagenes visibles
         const postsVisibles = posts.filter(post => post.Images.length > 0)
 
         res.render('post/userPosts', { posts: postsVisibles, user })
@@ -532,7 +534,7 @@ export async function getPostsByUserId(req, res) {
     }
 }
 
-// GET / — página de inicio
+// GET / — pagina de inicio
 export async function getHome(req, res) {
     try {
         const posts = await Post.findAll({
@@ -553,10 +555,12 @@ export async function getHome(req, res) {
                         model: Rating
                     }]
                 }
-            ]
+            ],
+            order:[['createdAt', 'DESC']]
         })
 
         const destacadas = []
+        const noDestacadas = []
 
         for (const post of posts) {
 
@@ -586,15 +590,17 @@ export async function getHome(req, res) {
             if (esDestacada) {
                 post.mejorPromedio = mejorPromedio
                 destacadas.push(post)
+            }else{
+                noDestacadas.push(post)
             }
         }
 
-        // Ordenar de mayor a menor valoración
+        // Ordenar de mayor a menor valoracion
         destacadas.sort((a, b) => {
             return b.mejorPromedio - a.mejorPromedio
         })
 
-        res.render('home', { destacadas })
+        res.render('home', { destacadas:destacadas.slice(0,6), noDestacadas:noDestacadas.slice(0,3) })
 
     } catch (error) {
         console.error('Error al obtener el inicio:', error)
@@ -607,7 +613,7 @@ export async function getHome(req, res) {
 // GET /post/crear — mostrar formulario de creación
 export async function getCreatePost(req, res) {
     try {
-        //Requiere sesión activa
+        //Requiere sesion activa
         if (!req.session.user) {
             return res.redirect('/login')
         }
@@ -630,32 +636,52 @@ export async function createPost(req, res) {
         const { descripcion, titulo, imagenBase64, nuevosHashtags } = req.body
         const userId = req.session.user.userid
 
-        // Recibir las imágenes con sus configuraciones
+        // Recibir las imagenes con sus configuraciones
         const imagenesArray = JSON.parse(imagenBase64 || '[]')
 
-        if (!Array.isArray(imagenesArray) || imagenesArray.length === 0) {
+        if (!titulo || !titulo.trim()) {
             return res.status(400).render('error', {
-                msg: 'Debés seleccionar al menos una imagen'
+                msg: 'El titulo es obligatorio'
             })
         }
 
-        // Crear la publicación
+        if (!Array.isArray(imagenesArray) || imagenesArray.length === 0) {
+            return res.status(400).render('error', {
+                msg: 'Debes seleccionar al menos una imagen'
+            })
+        }
+
+        // Validar el formato de las imagenes
+        for (const img of imagenesArray) {
+
+            const formatoValido = /^data:image\/(jpeg|png|webp);base64,/.test(img.image)
+
+            if (!formatoValido) {
+                return res.status(400).render('error', {
+                    msg: 'Solo se permiten imagenes JPG, PNG y WEBP'
+                })
+            }
+        }
+
+        // Crear la publicacion
         const post = await Post.create({
             title: titulo,
             description: descripcion || null,
             idUser: userId
         })
 
-        // Recorrer las imágenes
+        // Recorrer las imagenes
         for (const img of imagenesArray) {
 
             let imagenFinal = img.image
 
             const copyright = img.copyright === true
             const watermark = copyright && img.watermark === true
-            const watermarkText = watermark
-                ? String(img.watermarkText || '').trim()
-                : ''
+            let watermarkText = ''
+
+            if (watermark) {
+                watermarkText = String(img.watermarkText || '').trim()
+            }
 
             if (watermark) {
 
@@ -683,10 +709,7 @@ export async function createPost(req, res) {
                     .replace(/"/g, '&quot;')
                     .replace(/'/g, '&apos;')
 
-                const tamañoFuente = Math.max(
-                    16,
-                    Math.min(48, Math.floor(ancho / 15))
-                )
+                const tamañoFuente = Math.max(16, Math.min(48, Math.floor(ancho / 15)))
 
                 const svg = `
                     <svg width="${ancho}" height="${alto}">
@@ -705,7 +728,6 @@ export async function createPost(req, res) {
 
                 // Incorporar la marca de agua
                 const imagenProcesada = await sharp(buffer)
-                    .rotate()
                     .composite([
                         {
                             input: Buffer.from(svg),
@@ -716,8 +738,7 @@ export async function createPost(req, res) {
                     .toBuffer()
 
                 // Convertir nuevamente a Base64
-                imagenFinal = 'data:image/png;base64,' +
-                    imagenProcesada.toString('base64')
+                imagenFinal = 'data:image/png;base64,' + imagenProcesada.toString('base64')
             }
 
             // Guardar imagen
@@ -752,16 +773,16 @@ export async function createPost(req, res) {
         res.redirect('/post')
 
     } catch (error) {
-        console.error('Error al crear la publicación:', error)
+        console.error('Error al crear la publicacion:', error)
 
         res.status(500).render('error', {
-            msg: 'Error al crear la publicación'
+            msg: 'Error al crear la publicacion'
         })
     }
 }
 
 
-// GET /post/:postId/editar — mostrar formulario de edición
+// GET /post/:postId/editar — mostrar formulario de edicion
 export async function getEditPost(req, res) {
     if (!req.session.user) {
         return res.redirect('/login')
@@ -770,47 +791,46 @@ export async function getEditPost(req, res) {
 
     try {
 
-        const post = await Post.findOne({ where: { postid: postId } })
+        const post = await Post.findByPk(postId)
         if (!post) {
-            return res.status(404).render('post/error', { msg: 'Publicación no encontrada' })
+            return res.status(404).render('error', { msg: 'Publicacion no encontrada' })
         }
 
         console.log('Autor de la publicación:', post.idUser)
         console.log('Usuario conectado:', req.session.user.userid)
 
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicacion esta bloqueada
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés editar una publicación bloqueada por un administrador'
+                msg: 'No podes editar una publicación bloqueada por un administrador'
             })
         }
 
-        // Solo el autor puede editar
-        const esAutor = post.idUser === req.session.user.userid
-        if (!esAutor) {
+        //Solo el autor Puede Editar la publicacion
+        if (post.idUser !== req.session.user.userid) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para editar esta publicación'
+                msg: 'No tenes permiso para editar esta publicacion'
             })
         }
 
-        // Verificar si la publicación tiene denuncias
+        // Verificar si la publicacion tiene denuncias
         const tieneDenuncias = await postTieneDenuncias(postId)
 
         if (tieneDenuncias) {
             return res.status(403).render('error', {
-                msg: 'No podés editar esta publicación porque tiene denuncias pendientes'
+                msg: 'No podes editar esta publicación porque tiene denuncias pendientes'
             })
         }
 
         res.render('edit', { post })
     } catch (error) {
-        console.error('Error al obtener la publicación para edición:', error)
+        console.error('Error al obtener la publicacion para edicion:', error)
         res.status(500).render('error', { msg: 'Error interno' })
     }
 }
 
 
-// POST /post/:postId/editar — guardar cambios de la publicación
+// POST /post/:postId/editar — guardar cambios de la publicacion
 export async function updatePost(req, res) {
 
     if (!req.session.user) {
@@ -822,26 +842,26 @@ export async function updatePost(req, res) {
 
     try {
 
-        // Buscar la publicación
+        // Buscar la publicacion
         const post = await Post.findByPk(postId)
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicacion esta bloqueada
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés editar una publicación bloqueada por un administrador'
+                msg: 'No podes editar una publicacion bloqueada por un administrador'
             })
         }
 
         // Solo el autor puede editar
         if (post.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para editar esta publicación'
+                msg: 'No tenes permiso para editar esta publicacion'
             })
         }
 
@@ -850,33 +870,41 @@ export async function updatePost(req, res) {
 
         if (tieneDenuncias) {
             return res.status(403).render('error', {
-                msg: 'No podés modificar esta publicación porque tiene denuncias pendientes'
+                msg: 'No podes modificar esta publicacion porque tiene denuncias pendientes'
             })
         }
 
-        // Obtener descripción
-        const { description } = req.body
+        // Obtener descripcion
+        const { description, title } = req.body
 
-        // Actualizar publicación
+        // Validar titulo
+        if (!title || !title.trim()) {
+            return res.status(400).render('error', {
+                msg: 'El titulo es obligatorio'
+            })
+        }
+
+        // Actualizar publicacion
         await post.update({
-            description: description?.trim() || null
+            description: description.trim() || null,
+            title: title.trim() || null
         })
 
         return res.redirect(`/post/${postId}`)
 
     } catch (error) {
 
-        console.error('Error al actualizar la publicación:', error)
+        console.error('Error al actualizar la publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al actualizar la publicación'
+            msg: 'Error al actualizar la publicacion'
         })
     }
 }
 
 
 
-// POST /post/:postId/eliminar — eliminar una publicación
+// POST /post/:postId/eliminar — eliminar una publicacion
 export async function deletePost(req, res) {
 
     if (!req.session.user) {
@@ -891,21 +919,21 @@ export async function deletePost(req, res) {
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
         // Solo el autor puede eliminar
         if (post.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para eliminar esta publicación'
+                msg: 'No tenes permiso para eliminar esta publicacion'
             })
         }
 
         // No permitir eliminar publicaciones bloqueadas
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés eliminar una publicación bloqueada por un administrador'
+                msg: 'No podes eliminar una publicacion bloqueada por un administrador'
             })
         }
 
@@ -914,20 +942,20 @@ export async function deletePost(req, res) {
 
         if (tieneDenuncias) {
             return res.status(403).render('error', {
-                msg: 'No podés eliminar esta publicación porque tiene denuncias pendientes'
+                msg: 'No podes eliminar esta publicacion porque tiene denuncias pendientes'
             })
         }
 
-        // Eliminar publicación
+        // Eliminar publicacion
         await post.destroy()
 
         return res.redirect(`/usuario/${userId}`)
 
     } catch (error) {
-        console.error('Error al eliminar la publicación:', error)
+        console.error('Error al eliminar la publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al eliminar la publicación'
+            msg: 'Error al eliminar la publicacion'
         })
     }
 }
@@ -945,30 +973,32 @@ export async function updateComment(req, res) {
     const commentId = Number(req.params.commentId)
     const userId = req.session.user.userid
 
-    const content = req.body.content?.trim()
 
     try {
+        // Validar contenido
+        const content = req.body.content.trim()
 
-        // Buscar la publicación
+        if (!content) {
+            return res.redirect(`/post/${postId}`)
+        }
+
+        // Buscar la publicacion
         const post = await Post.findByPk(postId)
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicacion esta bloqueada
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés editar comentarios de una publicación bloqueada'
+                msg: 'No podes editar comentarios de una publicacion bloqueada'
             })
         }
 
-        // Validar contenido
-        if (!content) {
-            return res.redirect(`/post/${postId}`)
-        }
+
 
         // Buscar el comentario
         const comment = await Comment.findByPk(commentId)
@@ -979,7 +1009,7 @@ export async function updateComment(req, res) {
             })
         }
 
-        // Verificar que pertenezca a la imagen y publicación
+        // Verificar que pertenezca a la imagen y publicacion
         if (comment.idImage !== imageId || comment.idPost !== postId) {
             return res.status(400).render('error', {
                 msg: 'El comentario no pertenece a esta imagen o publicación'
@@ -989,7 +1019,7 @@ export async function updateComment(req, res) {
         // Solo el autor puede editar
         if (comment.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para editar este comentario'
+                msg: 'No tenes permiso para editar este comentario'
             })
         }
 
@@ -1021,7 +1051,7 @@ export async function CloseImageComments(req, res) {
 
     try {
 
-        // Buscar la imagen con su publicación
+        // Buscar la imagen con su publicacion
         const image = await Image.findByPk(imageId, {
             include: [
                 {
@@ -1030,37 +1060,30 @@ export async function CloseImageComments(req, res) {
             ]
         })
 
-        if (!image) {
+        if (!image || !image.Post) {
             return res.status(404).render('error', {
-                msg: 'Imagen no encontrada'
+                msg: 'Imagen o publicacion no encontrada'
             })
         }
 
-        // Verificar que la imagen pertenezca a la publicación
+        // Verificar que la imagen pertenezca a la publicacion
         if (image.idPost !== postId) {
             return res.status(400).render('error', {
                 msg: 'La imagen no pertenece a esta publicación'
             })
         }
 
-        // Verificar que la publicación exista
-        if (!image.Post) {
-            return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
-            })
-        }
-
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicacion esta bloqueada
         if (image.Post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés modificar los comentarios de una publicación bloqueada'
+                msg: 'No podes modificar los comentarios de una publicacion bloqueada'
             })
         }
 
-        // Solo el autor de la publicación puede abrir o cerrar comentarios
+        // Solo el autor de la publicacion puede abrir o cerrar comentarios
         if (image.Post.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para modificar los comentarios de esta imagen'
+                msg: 'No tenes permiso para modificar los comentarios de esta imagen'
             })
         }
 
@@ -1097,19 +1120,19 @@ export async function deleteComment(req, res) {
 
     try {
 
-        // Buscar la publicación
+        // Buscar la publicacion
         const post = await Post.findByPk(postId)
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
-        // Verificar si la publicación está bloqueada
+        // Verificar si la publicación esta bloqueada
         if (post.estadoPublicacion !== 'activa') {
             return res.status(403).render('error', {
-                msg: 'No podés eliminar comentarios de una publicación bloqueada'
+                msg: 'No podes eliminar comentarios de una publicacion bloqueada'
             })
         }
 
@@ -1122,17 +1145,17 @@ export async function deleteComment(req, res) {
             })
         }
 
-        // Verificar que pertenezca a la imagen y publicación
+        // Verificar que pertenezca a la imagen y publicacion
         if (comment.idImage !== imageId || comment.idPost !== postId) {
             return res.status(400).render('error', {
-                msg: 'El comentario no pertenece a esta imagen o publicación'
+                msg: 'El comentario no pertenece a esta imagen o publicacion'
             })
         }
 
         // Solo el autor puede eliminar
         if (comment.idUser !== userId) {
             return res.status(403).render('error', {
-                msg: 'No tenés permiso para eliminar este comentario'
+                msg: 'No tenes permiso para eliminar este comentario'
             })
         }
 
@@ -1168,7 +1191,7 @@ export async function searchPosts(req, res) {
                     model: Image,
                     as: 'Images',
                     where: req.session.user ? {} : { copyright: false },
-                    required: false
+                    required: true
                 },
                 {
                     model: Hashtag
@@ -1176,19 +1199,12 @@ export async function searchPosts(req, res) {
             ],
             where: {
                 estadoPublicacion: 'activa',
-                [Op.or]: [
-                    {
-                        title: {
-                            [Op.iLike]: `%${termino}%`
-                        }
-                    },
-                ]
+                title: {
+                    [Op.iLike]: `%${termino}%`
+                }
             },
             order: [['createdAt', 'DESC']]
         })
-
-        // Mostrar solamente publicaciones con imágenes visibles
-        const postsVisibles = posts.filter(post => post.Images.length > 0)
 
         const allTags = await fetchAllHashtags()
 
@@ -1201,16 +1217,14 @@ export async function searchPosts(req, res) {
                 }
             })
 
-            usuariosSeguidos = seguidos.map(
-                seguido => seguido.followingId
-            )
+            usuariosSeguidos = seguidos.map(seguido => seguido.followingId)
         }
 
         res.render('post', {
-            posts: postsVisibles,
+            posts,
             allTags,
             usuariosSeguidos,
-            msg: postsVisibles.length ? null : 'No se encontraron publicaciones'
+            msg: posts.length ? null : 'No se encontraron publicaciones'
         })
 
     } catch (error) {
@@ -1227,7 +1241,7 @@ export async function searchPosts(req, res) {
 // GET /post/siguiendo — publicaciones de usuarios que sigo
 export async function getFollowingPosts(req, res) {
 
-    // Verificar que el usuario inició sesión
+    // Verificar que el usuario inicio sesion
     if (!req.session.user) {
         return res.redirect('/login')
     }
@@ -1243,9 +1257,7 @@ export async function getFollowingPosts(req, res) {
         })
 
         // Obtener los IDs de los usuarios seguidos
-        const usuariosSeguidos = seguidos.map(
-            seguido => seguido.followingId
-        )
+        const usuariosSeguidos = seguidos.map(seguido => seguido.followingId)
 
         // Buscar las publicaciones de esos usuarios
         const posts = await Post.findAll({
@@ -1263,11 +1275,7 @@ export async function getFollowingPosts(req, res) {
                 {
                     model: Image,
                     as: 'Images',
-                    include: [
-                        {
-                            model: Rating
-                        }
-                    ]
+                    required: true
                 },
                 {
                     model: Hashtag
@@ -1284,9 +1292,7 @@ export async function getFollowingPosts(req, res) {
             allTags,
             titulo: 'Publicaciones de usuarios que sigo',
             usuariosSeguidos,
-            msg: posts.length
-                ? null
-                : 'Todavía no hay publicaciones de usuarios que seguís'
+            msg: posts.length ? null : 'Todavia no hay publicaciones de usuarios que seguis'
         })
 
     } catch (error) {

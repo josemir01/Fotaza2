@@ -12,7 +12,7 @@ input.addEventListener('change', async () => {
 
     preview.innerHTML = ''
 
-    // Guardar imágenes con sus opciones
+    // Guardar imagenes con sus opciones
     const imagenes = imagenesBase64.map(base64 => ({
         image: base64,
         copyright: false,

@@ -4,8 +4,8 @@ import { User } from '../models/User.js'
 import { Image } from '../models/Image.js'
 import { Report } from '../models/Report.js'
 
-// Mostrar publicaciones pendientes de revisión
 
+// Mostrar publicaciones pendientes de revision
 export async function getPendingPosts(req, res) {
 
     if (!req.session.user) {
@@ -20,7 +20,7 @@ export async function getPendingPosts(req, res) {
 
     try {
 
-        // Publicaciones pendientes de revisión
+        // Publicaciones pendientes de revision
         const posts = await Post.findAll({
             where: {
                 underReview: true,
@@ -81,7 +81,7 @@ export async function getPendingPosts(req, res) {
     }
 }
 
-
+//Aprobar(desestimar) las denuncias
 export async function approvePost(req, res) {
 
     if (!req.session.user) {
@@ -90,7 +90,7 @@ export async function approvePost(req, res) {
 
     if (req.session.user.rol !== 'ADMIN') {
         return res.status(403).render('error', {
-            msg: 'No tenés permisos de administrador'
+            msg: 'No tenes permisos de administrador'
         })
     }
 
@@ -101,7 +101,7 @@ export async function approvePost(req, res) {
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
@@ -130,16 +130,16 @@ export async function approvePost(req, res) {
         return res.redirect('/admin')
 
     } catch (error) {
-        console.error('Error al aprobar publicación:', error)
+        console.error('Error al aprobar publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al aprobar la publicación'
+            msg: 'Error al aprobar la publicacion'
         })
     }
 }
 
 
-
+//bloquear una publicacion
 export async function blockPost(req, res) {
 
     if (!req.session.user) {
@@ -148,7 +148,7 @@ export async function blockPost(req, res) {
 
     if (req.session.user.rol !== 'ADMIN') {
         return res.status(403).render('error', {
-            msg: 'No tenés permisos de administrador'
+            msg: 'No tenes permisos de administrador'
         })
     }
 
@@ -159,13 +159,13 @@ export async function blockPost(req, res) {
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
         if (post.estadoPublicacion === 'bloqueada') {
             return res.status(400).render('error', {
-                msg: 'Esta publicación ya está bloqueada'
+                msg: 'Esta publicacion ya esta bloqueada'
             })
         }
 
@@ -182,8 +182,7 @@ export async function blockPost(req, res) {
             }
         })
 
-        // Si tiene 3 o más publicaciones bloqueadas,
-        // inactivar automáticamente su cuenta
+        // Si tiene 3 o mas publicaciones bloqueadas,inactivar automaticamente su cuenta
         if (publicacionesBloqueadas >= 3) {
 
             await User.update(
@@ -199,17 +198,17 @@ export async function blockPost(req, res) {
         return res.redirect('/admin')
 
     } catch (error) {
-        console.error('Error al bloquear publicación:', error)
+        console.error('Error al bloquear publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al bloquear la publicación'
+            msg: 'Error al bloquear la publicacion'
         })
     }
 }
 
 
 
-// Restaurar una publicación bloqueada
+// Restaurar una publicacion bloqueada
 export async function restorePost(req, res) {
 
     if (!req.session.user) {
@@ -219,7 +218,7 @@ export async function restorePost(req, res) {
     // Solo el administrador puede restaurar
     if (req.session.user.rol !== 'ADMIN') {
         return res.status(403).render('error', {
-            msg: 'No tenés permisos de administrador'
+            msg: 'No tenes permisos de administrador'
         })
     }
 
@@ -231,13 +230,13 @@ export async function restorePost(req, res) {
 
         if (!post) {
             return res.status(404).render('error', {
-                msg: 'Publicación no encontrada'
+                msg: 'Publicacion no encontrada'
             })
         }
 
         if (post.estadoPublicacion !== 'bloqueada') {
             return res.status(400).render('error', {
-                msg: 'Esta publicación no está bloqueada'
+                msg: 'Esta publicacion no está bloqueada'
             })
         }
 
@@ -271,10 +270,10 @@ export async function restorePost(req, res) {
 
     } catch (error) {
 
-        console.error('Error al restaurar publicación:', error)
+        console.error('Error al restaurar publicacion:', error)
 
         return res.status(500).render('error', {
-            msg: 'Error al restaurar la publicación'
+            msg: 'Error al restaurar la publicacion'
         })
     }
 }

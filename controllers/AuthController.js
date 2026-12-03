@@ -80,7 +80,7 @@ export async function loginUser(req, res) {
         // Verificar si el usuario está inactivo
         if (user.estadoUsuario !== 'activa') {
             return res.status(403).render('login', {
-                error: 'Tu cuenta fue inactivada. No podés iniciar sesión.'
+                error: 'Tu cuenta fue inactivada. No podes iniciar sesion.'
             })
         }
 
@@ -96,7 +96,7 @@ export async function loginUser(req, res) {
         res.redirect('/')
     } catch (error) {
         console.error('Error en login:', error)
-        res.status(500).render('error', { msg: 'Error al iniciar sesión' })
+        res.status(500).render('error', { msg: 'Error al iniciar sesion' })
     }
 }
 
@@ -104,8 +104,8 @@ export async function loginUser(req, res) {
 export async function logoutUser(req, res) {
     req.session.destroy((err) => {
         if (err) {
-            console.error('Error al cerrar sesión:', err)
-            return res.status(500).render('error', { msg: 'Error al cerrar sesión' })
+            console.error('Error al cerrar sesion:', err)
+            return res.status(500).render('error', { msg: 'Error al cerrar sesion' })
         }
         res.redirect('/login')
     })

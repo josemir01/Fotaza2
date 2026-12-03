@@ -61,7 +61,11 @@ app.use('/notificaciones',NotificationRoute)
 
 //pagina de inicio
 app.get("/", getHome)
- 
+//vista de errores
+app.use((req, res, next) => {
+    res.locals.response = res
+    next()
+})
 
 
 

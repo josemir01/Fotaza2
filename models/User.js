@@ -36,7 +36,7 @@ User.init(
         },
         rol:{
             type: DataTypes.STRING,
-            defaultValue: 'usuario',
+            defaultValue: 'USER',
         },
         estadoUsuario:{
             type: DataTypes.STRING,

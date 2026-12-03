@@ -1,7 +1,6 @@
 import { Router } from 'express'
 
 import {
-    getUsers,
     getUserById,
     updateUser,
     followUser,
@@ -12,7 +11,7 @@ import {
 
 const router = Router()
 
-router.get('/', getUsers)
+
 router.get('/buscar', searchUsers)                          
 router.get('/:userId', getUserById)
 router.get('/:userId/editar', getEditUser)

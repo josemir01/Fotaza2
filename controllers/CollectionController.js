@@ -3,7 +3,7 @@ import { Collection } from '../models/Collection.js'
 import { Image } from '../models/Image.js'
 import { Op } from 'sequelize'
 
-// Crear una colección
+// Crear una coleccion
 export async function createCollection(req, res) {
     if (!req.session.user) {
         return res.redirect('/login')
@@ -23,7 +23,7 @@ export async function createCollection(req, res) {
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al crear la colección')
+        res.status(500).send('Error al crear la coleccion')
     }
 }
 
@@ -50,7 +50,7 @@ export async function getCollections(req, res) {
     }
 }
 
-
+//Guardar una publicacion en la coleccion
 export async function savePostToCollection(req, res) {
     if (!req.session.user) {
         return res.redirect('/login')
@@ -62,7 +62,7 @@ export async function savePostToCollection(req, res) {
 
     
     try {
-        // Buscar la colección del usuario conectado
+        // Buscar la coleccion del usuario conectado
         const collection = await Collection.findOne({
             where: {
                 id: idCollection,
@@ -71,31 +71,23 @@ export async function savePostToCollection(req, res) {
         })
 
         if (!collection) {
-            return res.status(404).send('Colección no encontrada')
+            return res.status(404).send('Coleccion no encontrada')
         }
 
-        // Buscar la publicación
+        // Buscar la publicacion
         const post = await Post.findByPk(postId)
 
         if (!post || post.estadoPublicacion !== 'activa') {
-            return res.status(404).send('Publicación no disponible')
+            return res.status(404).send('Publicacion no disponible')
         }
-
-        // Verificar si la publicación ya está guardada
-        const guardada = await collection.hasPost(post)
-
-        if (guardada) {
-            return res.redirect(`/post/${postId}`)
-        }
-
-        // Guardar publicación en la colección
+        // Guardar publicacion en la coleccion
         await collection.addPost(post)
 
         res.redirect(`/post/${postId}`)
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al guardar la publicación')
+        res.status(500).send('Error al guardar la publicacion')
     }
 }
 
@@ -109,11 +101,11 @@ export async function getCollectionById(req, res) {
     const idUser = req.session.user.userid
 
     if (!Number.isInteger(idCollection) || idCollection <= 0) {
-        return res.status(400).send('ID de colección inválido')
+        return res.status(400).send('ID de coleccion invalido')
     }
 
     try {
-        // Buscar una colección propia o pública
+        // Buscar una coleccion propia o publica
         const collection = await Collection.findOne({
             where: {
                 id: idCollection,
@@ -140,7 +132,7 @@ export async function getCollectionById(req, res) {
         })
 
         if (!collection) {
-            return res.status(404).send('Colección no encontrada')
+            return res.status(404).send('Coleccion no encontrada')
         }
 
         // Verificar si el usuario es el propietario
@@ -153,12 +145,12 @@ export async function getCollectionById(req, res) {
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al obtener la colección')
+        res.status(500).send('Error al obtener la coleccion')
     }
 }
 
 
-
+//Quitar una publicacion de la coleccion
 export async function removePostFromCollection(req, res) {
     if (!req.session.user) {
         return res.redirect('/login')
@@ -170,11 +162,11 @@ export async function removePostFromCollection(req, res) {
 
     if (!Number.isInteger(idCollection) || idCollection <= 0 ||
         !Number.isInteger(postId) || postId <= 0) {
-        return res.status(400).send('ID inválido')
+        return res.status(400).send('ID invalido')
     }
 
     try {
-        // Verificar que la colección pertenezca al usuario
+        // Verificar que la coleccion pertenezca al usuario
         const collection = await Collection.findOne({
             where: {
                 id: idCollection,
@@ -183,32 +175,25 @@ export async function removePostFromCollection(req, res) {
         })
 
         if (!collection) {
-            return res.status(404).send('Colección no encontrada')
+            return res.status(404).send('Coleccion no encontrada')
         }
 
-        // Buscar la publicación
+        // Buscar la publicacion
         const post = await Post.findByPk(postId)
 
         if (!post) {
-            return res.status(404).send('Publicación no encontrada')
+            return res.status(404).send('Publicacion no encontrada')
         }
 
-        // Verificar si está guardada en la colección
-        const guardada = await collection.hasPost(post)
-
-        if (!guardada) {
-            return res.status(404).send('La publicación no está en esta colección')
-        }
-
-        // Eliminar la relación en SavedPosts
+        // Eliminar la relacion en SavedPosts
         await collection.removePost(post)
 
-        // Volver al detalle de la colección
+        // Volver al detalle de la coleccion
         res.redirect(`/colecciones/${idCollection}`)
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al quitar la publicación')
+        res.status(500).send('Error al quitar la publicacion')
     }
 }
 

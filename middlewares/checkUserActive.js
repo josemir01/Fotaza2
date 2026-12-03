@@ -14,15 +14,15 @@ export async function checkUserActive(req, res, next) {
             req.session.user.userid
         )
 
-        // Verificar si la cuenta está inactiva
+        // Verificar si la cuenta esta inactiva
         if (!user || user.estadoUsuario !== 'activa') {
 
-            // Permitir cerrar sesión
+            // Permitir cerrar sesion
             if (req.method === 'GET' && req.path === '/logout') {
                 return next()
             }
 
-            // Permitir ver contenido público
+            // Permitir ver contenido publico
             if (req.method === 'GET' &&
                 (req.path === '/' ||
                  req.path === '/post' ||
@@ -33,7 +33,7 @@ export async function checkUserActive(req, res, next) {
 
             // Bloquear otras acciones
             return res.status(403).render('error', {
-                msg: 'Tu cuenta está inactiva. No podés realizar esta acción.'
+                msg: 'Tu cuenta está inactiva. No podes realizar esta accion.'
             })
         }
 

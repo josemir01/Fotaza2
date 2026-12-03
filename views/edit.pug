@@ -18,12 +18,21 @@ block content
                 )
 
                     .mb-3
-                        label.form-label Descripción
+                        label.form-label(for="title") Titulo
+                        input#title.form-control(
+                            type="text",
+                            name="title",
+                            value=post.title,
+                            required
+                        )                    
+                    .mb-3
+                        label.form-label Descripcion
 
                         textarea.form-control(
                             name="description"
                             rows="5"
                         )= post.description
+
 
                     .d-flex.gap-2
                         button.btn.btn-primary(type="submit")

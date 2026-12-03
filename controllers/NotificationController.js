@@ -4,25 +4,23 @@ import { Post } from '../models/Post.js'
 import { Image } from '../models/Image.js'
 
 
-export async function createNotification(type,idSender,idReceiver,idPost ,idImage) {
+export async function createNotification(type, idSender, idReceiver, idPost, idImage) {
 
-    // Evitar que un usuario se notifique a sí mismo
+    // Evitar que un usuario se notifique a si mismo
     if (idSender === idReceiver) {
         return
     }
 
     try {
         await Notification.create({
-            type: type,
-            idSender: idSender,
-            idReceiver: idReceiver,
-            idPost: idPost,
-            idImage: idImage,
-            isRead: false
+            type,
+            idSender,
+            idReceiver,
+            idPost,
+            idImage
         })
-
     } catch (error) {
-        console.error('Error al crear la notificación:', error)
+        console.error('Error al crear la notificacion:', error)
     }
 }
 
@@ -74,12 +72,12 @@ export async function markAsRead(req, res) {
     const notificationId = Number(req.params.notificationId)
     const idUser = req.session.user.userid
 
-    if (notificationId % 1 !== 0 || notificationId <= 0) {
-        return res.status(400).send('ID de notificación inválido')
-    }
+    // if (!Number.isInteger(notificationId) || notificationId <= 0) {
+    //     return res.status(400).send('ID de notificacion invalido')
+    // }
 
     try {
-        // Buscar la notificación del usuario conectado
+        // Buscar la notificacion del usuario conectado
         const notification = await Notification.findOne({
             where: {
                 notificationid: notificationId,
@@ -87,13 +85,13 @@ export async function markAsRead(req, res) {
             }
         })
 
-        if (!notification) {
-            return res.status(404).send(
-                'Notificación no encontrada o acceso no permitido'
-            )
-        }
+        //de momento la dejo comentada, luego veo si es necesaria o no.
 
-        // Marcar la notificación como leída
+        // if (!notification) {
+        //     return res.status(404).send('Notificacion no encontrada o acceso no permitido')
+        // }
+
+        // Marcar la notificacion como leida
         await notification.update({
             isRead: true
         })
@@ -102,6 +100,6 @@ export async function markAsRead(req, res) {
 
     } catch (error) {
         console.error(error)
-        res.status(500).send('Error al marcar la notificación como leída')
+        res.status(500).send('Error al marcar la notificación como leida')
     }
 }
